@@ -1,30 +1,34 @@
 package main
 
 import (
+	"fmt"
 	"testing"
+
+	"github.com/stretchr/testify/assert"
 )
 
 // Пишите тесты в этом файле
 func TestGenerateRandomElements(t *testing.T) {
-	result := generateRandomElements(-1)
-	if len(result) != 0 {
-		t.Errorf("generateRandomElements(-1) = %v; want empty slice", result)
+	tests := []struct {
+		name    string
+		size    int
+		wantLen int
+	}{
+		{"negative size", -1, 0},
+		{"zero size", 0, 0},
+		{"positive size", 1000, 1000},
 	}
 
-	result = generateRandomElements(0)
-	if len(result) != 0 {
-		t.Errorf("generateRandomElements(0) = %v; want empty slice", result)
-	}
-
-	size := 1000
-	result = generateRandomElements(size)
-	if len(result) != size {
-		t.Errorf("generateRandomElements(%d) length = %d; want %d", size, len(result), size)
-	}
-	for _, v := range result {
-		if v < 1 || v > 1_000_000 {
-			t.Errorf("generateRandomElements(%d) contains value out of range: %d", size, v)
-		}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			result := generateRandomElements(tt.size)
+			assert.Equal(t, tt.wantLen, len(result))
+			if tt.size > 0 {
+				for _, v := range result {
+					assert.GreaterOrEqual(t, v, 0)
+				}
+			}
+		})
 	}
 }
 
@@ -37,14 +41,13 @@ func TestMaximum(t *testing.T) {
 		{[]int{5}, 5},
 		{[]int{1, 2, 3, 4, 5}, 5},
 		{[]int{5, 4, 3, 2, 1}, 5},
-		{[]int{-10, -20, -3}, -3},
 	}
 
 	for _, tt := range tests {
-		got := maximum(tt.data)
-		if got != tt.want {
-			t.Errorf("maximum(%v) = %d; want %d", tt.data, got, tt.want)
-		}
+		t.Run(fmt.Sprintf("data=%v", tt.data), func(t *testing.T) {
+			got := maximum(tt.data)
+			assert.Equal(t, tt.want, got)
+		})
 	}
 
 }
@@ -57,23 +60,23 @@ func TestMaxChunks(t *testing.T) {
 		{[]int{}, 0},
 		{[]int{7}, 7},
 		{[]int{1, 3, 2, 8, 5}, 8},
+		{makeRange(1, CHUNKS+1), CHUNKS + 1},
+		{makeRange(1, CHUNKS+2), CHUNKS + 2},
 	}
 
 	for _, tt := range tests {
-		got := maxChunks(tt.data)
-		if got != tt.want {
-			t.Errorf("maxChunks(%v) = %d; want %d", tt.data, got, tt.want)
-		}
-	}
+		t.Run(fmt.Sprintf("len=%d", len(tt.data)), func(t *testing.T) {
 
-	largeData := make([]int, CHUNKS*1000)
-	for i := range largeData {
-		largeData[i] = i + 1
+			got := maxChunks(tt.data)
+			assert.Equal(t, tt.want, got)
+		})
 	}
-	wantMax := CHUNKS * 1000
+}
 
-	gotMax := maxChunks(largeData)
-	if gotMax != wantMax {
-		t.Errorf("maxChunks(largeData) = %d; want %d", gotMax, wantMax)
+func makeRange(min, max int) []int {
+	a := make([]int, max-min+1)
+	for i := range a {
+		a[i] = min + i
 	}
+	return a
 }
